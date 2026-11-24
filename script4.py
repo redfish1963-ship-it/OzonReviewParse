@@ -87,16 +87,8 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
 
 
 with sync_playwright() as p:
-    # Используем launch_persistent_context и channel="chrome" для имитации обычного пользователя
-    browser = p.chromium.launch(
-        headless=False,
-        # Отключаем стандартные аргументы, вызывающие предупреждение
-        ignore_default_args=["--no-sandbox", "--enable-automation"],
-        args=[
-            "--disable-blink-features=AutomationControlled"
-        ]
-    )
 
+    # Используем launch_persistent_context и channel="chrome" для имитации обычного пользователя
     context = p.chromium.launch_persistent_context(
         # Папка для сохранения кук и сессии
         user_data_dir="./ozon_profile",
@@ -114,7 +106,7 @@ with sync_playwright() as p:
 
         no_viewport=True
     )
-    #print("1")
+
     page = context.pages[0]
     page.goto("https://ozon.ru", wait_until="domcontentloaded")
 
@@ -156,6 +148,6 @@ with sync_playwright() as p:
 
     # ждать пока прокрутится
     page.wait_for_timeout(30000)
-    
+
     print(f" Конец работы {page.title()}")
     context.close()
