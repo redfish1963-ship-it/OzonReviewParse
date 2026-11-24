@@ -4,7 +4,7 @@
 import random
 import time
 import json
-import string
+import os
 from playwright.sync_api import sync_playwright
 
 
@@ -68,7 +68,7 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
             }
             RESULT.append(item)
         if find_flag:
-            return(f" {review_count}")
+            return("{review_count}")
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         scroll_y = random.randint(300, 700)
         # Небольшое случайное смещение по X для большей естественности
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     # Находим поле поиска
     search_input = page.get_by_placeholder("Искать на Ozon")
 
-    print(search_input)
+    #print(search_input)
 
     # Клик на поле для ввода
     search_input.click()
@@ -134,16 +134,21 @@ with sync_playwright() as p:
 
     # запуск просмотра отзывов
     review_bt = page.locator(".rpProduct_k5b.ga5_4_8-a.ga5_4_8-a6")
-    #print("review_but=", review_bt)
-    review_bt.click()
+    print("review_but=", review_bt)
+    time.sleep(random.uniform(3, 5))
+    #review_bt.click()
 
     # прокрутить страницу, результат показать
     res = scroll_until_visible(page, selector=".tsBody400Small", max_scrolls=30)
 
     print(f" Найдено {res} отзывов")
-    path_name = "\\RESULTS\\"
-    file_name = path_name + "RESULT.json"
-    with open(file_name, "w", encoding="utf-8") as file:
+    path_name = "results"
+    if not os.path.exists('test_dir'):
+        os.mkdir('test_dir')
+
+    file_name =  "resutl.json"
+    full_file_name = os.path.join(path_name, file_name)
+    with open(full_file_name, "w", encoding="utf-8") as file:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
 
     # ждать пока прокрутится
