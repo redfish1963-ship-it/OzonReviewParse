@@ -40,15 +40,17 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
 
         #products = page.locator("div.rpProduct_ae").all()
 
-        products = page.locator('[data-widget="webListReviews"] > *').nth(1).first
+        products = page.locator('[data-widget="webListReviews"] > *').nth(1).all()
         #products = page.locator('[data-widget="webListReviews"]')
-        print(products.all_inner_texts())
+        #print(products.all_inner_texts())
+        #print(products.inner_html())
         #products2 = page.locator(products.nth(1)).first
         #print(products2)
 
-        '''
+
         for index, product in enumerate(products, start=1):
 
+            print(product.inner_html())
             # 1. Считаем элементы внутри div.a5d5_5_7-a.a5d5_5_7-a1
             # Используем селектор по классам (пробелы заменяем на точки)
             target_items = product.locator(
@@ -78,9 +80,9 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
                 "TEXT": text_value
             }
             RESULT.append(item)
-        '''
+
         if find_flag:
-            return("{review_count}")
+            return  review_count
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         scroll_y = random.randint(300, 700)
         # Небольшое случайное смещение по X для большей естественности
@@ -93,7 +95,7 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
         pause_ms = random.randint(600, 2000)
         page.wait_for_timeout(pause_ms)
 
-    return(f" {review_count}")
+    return review_count
 
     #raise TimeoutError(f"Элемент '{selector}' не появился после {max_scrolls} прокруток.")
 
@@ -169,7 +171,7 @@ with sync_playwright() as p:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
 
     # ждать 10
-    page.wait_for_timeout(10000)
+    #page.wait_for_timeout(10000)
 
     print(f" Конец работы {page.title()}")
     context.close()
