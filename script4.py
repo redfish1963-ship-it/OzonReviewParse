@@ -151,8 +151,8 @@ with sync_playwright() as p:
     with open(full_file_name, "w", encoding="utf-8") as file:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
 
-    # ждать пока прокрутится
-    page.wait_for_timeout(30000)
+    # ждать 10
+    page.wait_for_timeout(10000)
 
     print(f" Конец работы {page.title()}")
     context.close()
