@@ -27,15 +27,26 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
         if target.count() > 0 and target.first.is_visible():
             print(f"Элемент '{selector}' найден на попытке №{attempt}!")
             # Плавно доводим элемент в центр экрана
-            target.first.scroll_into_view_if_needed()
+            #target.first.scroll_into_view_if_needed()
+            # дальше не крутить
             find_flag = True
             #return target.first
 
         # СМОТРЮ ВСЕ отзывы
         # немного подождем
-        time.sleep(random.uniform(1, 3))
-        products = page.locator("div.rpProduct_ae").all()
+        time.sleep(random.uniform(1, 2))
 
+        # найти div cо списком отзывов
+
+        #products = page.locator("div.rpProduct_ae").all()
+
+        products = page.locator('[data-widget="webListReviews"] > *').nth(1).first
+        #products = page.locator('[data-widget="webListReviews"]')
+        print(products.all_inner_texts())
+        #products2 = page.locator(products.nth(1)).first
+        #print(products2)
+
+        '''
         for index, product in enumerate(products, start=1):
 
             # 1. Считаем элементы внутри div.a5d5_5_7-a.a5d5_5_7-a1
@@ -67,6 +78,7 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
                 "TEXT": text_value
             }
             RESULT.append(item)
+        '''
         if find_flag:
             return("{review_count}")
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
@@ -85,7 +97,9 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
 
     #raise TimeoutError(f"Элемент '{selector}' не появился после {max_scrolls} прокруток.")
 
-
+'''
+                        MAIN
+'''
 with sync_playwright() as p:
 
     # Используем launch_persistent_context и channel="chrome" для имитации обычного пользователя
@@ -133,10 +147,13 @@ with sync_playwright() as p:
     time.sleep(random.uniform(2, 5))
 
     # запуск просмотра отзывов
-    review_bt = page.locator(".rpProduct_k5b.ga5_4_8-a.ga5_4_8-a6")
-    print("review_but=", review_bt)
+    # Ищем элемент с атрибутом data-widget и его первый дочерний тег <a>
+    link = page.locator('[data-widget="webSingleProductScore"] > a').first
+    # Ждем появления элемента
+    link.wait_for(state="visible")
+    #print("link=", link)
     time.sleep(random.uniform(3, 5))
-    #review_bt.click()
+    link.click()
 
     # прокрутить страницу, результат показать
     res = scroll_until_visible(page, selector=".tsBody400Small", max_scrolls=30)
@@ -146,7 +163,7 @@ with sync_playwright() as p:
     if not os.path.exists('test_dir'):
         os.mkdir('test_dir')
 
-    file_name =  "resutl.json"
+    file_name =  "results.json"
     full_file_name = os.path.join(path_name, file_name)
     with open(full_file_name, "w", encoding="utf-8") as file:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
