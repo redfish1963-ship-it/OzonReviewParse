@@ -72,15 +72,17 @@ def scroll_until_visible(page, max_scrolls: int = 10):
                 "TEXT": text_value
             }
 
-            found_item = next((item for item in RESULT if item["ID"] == review_id), None)
+            found_item = next((item for item in RESULT if item.get("ID") == review_id), None)
 
+            if found_item != None:
+                print(f"Найден {found_item}")
+            else:
+                RESULT.append(item)
             #  счетчик дублей
-            if found_item == None: dub_count =+1
+            #if found_item == None: dub_count =+1
 
-            RESULT.append(item)
 
-        # конец поймать трудно
-        # поэтому, как только встретился дубликатный ID больше 3х раз прекращаем
+            # product #
 
         # if find_flag:
         #    return(f" {review_count}")
