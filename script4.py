@@ -22,26 +22,30 @@ sn = args.param1
 # результат
 RESULT = []
 
+attempt_max = 3  # максимальное количество пустых попыток (когда найден дубликат или не найдено ничего)
+attempt_dub_count = 0  # счетчик дубликатных попыток
+attempt_empty_count = 0  # счетчик пустых попыток
+
+
 def scroll_until_visible(page, max_scrolls: int = 10):
     """
     Прокручивает страницу случайными шагами
     """
 
-    review_count = 0
-    find_flag = False
-    # крутилка цикла
-    for attempt in range(1, max_scrolls + 1):
+    review_count = 0 # счетчик отзывов
 
+    # крутилка цикла просмотра страницы
+    for attempt in range(1, max_scrolls + 1):
+        print("")
+        print( f" attempt={attempt}")
         # СМОТРЮ ВСЕ отзывы
         # немного подождем
         time.sleep(random.uniform(1, 3))
+        # находим элемент с данными
         products = page.locator("[data-review-uuid]").all()
-
-        #  счетчик дублей
-        dub_count = 0
+        attempt_count = 0
 
         for index, product in enumerate(reversed(products), start=1):
-
 
             # 1. Считаем элементы внутри div.a5d5_5_7-a.a5d5_5_7-a1
             # Используем селектор по классам (пробелы заменяем на точки)
@@ -49,7 +53,7 @@ def scroll_until_visible(page, max_scrolls: int = 10):
                 "div.a5d5_5_7-a.a5d5_5_7-a1 .a5d5_5_7-a8.undefined.a5d5_5_7-a9"
             )
             items_count = target_items.count()
-            review_count = review_count + 1
+
             # 2. Достаем текст из .rpProduct_e0a внутри div.rpProduct_ea0
             text_locator = product.locator("div.rpProduct_ea0 .rpProduct_e0a")
             # Проверяем, существует ли элемент, чтобы код не упал с ошибкой
@@ -75,17 +79,24 @@ def scroll_until_visible(page, max_scrolls: int = 10):
             found_item = next((item for item in RESULT if item.get("ID") == review_id), None)
 
             if found_item != None:
-                print(f"Найден {found_item}")
+                attempt_dub_count += 1 # счетчик дубликатов
+                print(f"Дубликат{attempt_dub_count}: {found_item}")
             else:
+                review_count += 1
+                attempt_count += 1 # счетчик попытки
+                attempt_dub_count = 0  # при записи элемента, счетчик пустых попыток очищается
+                attempt_empty_count = 0  # при записи элемента, счетчик дубликатных попыток очищается
                 RESULT.append(item)
-            #  счетчик дублей
-            #if found_item == None: dub_count =+1
-
-
             # product #
+        # попытка пустая
+        if attempt_count == 0:
+            attempt_empty_count += 1 # наращиваю счетчик пустых попыток
 
-        # if find_flag:
-        #    return(f" {review_count}")
+        print(f"Счетчик пустых попыток {attempt_empty_count} и дубликатных попыток {attempt_dub_count} ")
+
+        # проверка того что интерфейс перестал прокручиваться
+        if  attempt_dub_count + attempt_empty_count >= attempt_max:
+            print(f"Счетчик пустых и дубликатных попыток более {attempt_max} ")
 
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         scroll_y = random.randint(300, 700)
