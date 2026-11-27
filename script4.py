@@ -6,51 +6,43 @@ import time
 import json
 import os
 from playwright.sync_api import sync_playwright
+import argparse
 
 
-#sn ="1648997068" # приманка
-sn = "5701395646"
+parser = argparse.ArgumentParser(description="Парсинг отзывов в OZON.ru")
+
+# 1. Обязательный параметр
+parser.add_argument("param1", help="Артикул (ввод обязательный)")
+args = parser.parse_args()
+
+print(f"Параметр 1: {args.param1}")
+
+sn = args.param1
 
 # результат
 RESULT = []
 
-def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
+def scroll_until_visible(page, max_scrolls: int = 10):
     """
-    Прокручивает страницу случайными шагами колеса мыши,
-    пока элемент не появится в DOM и не станет видимым.
+    Прокручивает страницу случайными шагами
     """
-    target = page.locator(selector)
+
     review_count = 0
     find_flag = False
+    # крутилка цикла
     for attempt in range(1, max_scrolls + 1):
-        # Проверяем, появился ли элемент (count > 0 значит есть в DOM)
-        if target.count() > 0 and target.first.is_visible():
-            print(f"Элемент '{selector}' найден на попытке №{attempt}!")
-            # Плавно доводим элемент в центр экрана
-            #target.first.scroll_into_view_if_needed()
-            # дальше не крутить
-            find_flag = True
-            #return target.first
 
         # СМОТРЮ ВСЕ отзывы
         # немного подождем
-        time.sleep(random.uniform(1, 2))
+        time.sleep(random.uniform(1, 3))
+        products = page.locator("[data-review-uuid]").all()
 
-        # найти div cо списком отзывов
+        #  счетчик дублей
+        dub_count = 0
 
-        #products = page.locator("div.rpProduct_ae").all()
-
-        products = page.locator('[data-widget="webListReviews"] > *').nth(1).all()
-        #products = page.locator('[data-widget="webListReviews"]')
-        #print(products.all_inner_texts())
-        #print(products.inner_html())
-        #products2 = page.locator(products.nth(1)).first
-        #print(products2)
+        for index, product in enumerate(reversed(products), start=1):
 
 
-        for index, product in enumerate(products, start=1):
-
-            print(product.inner_html())
             # 1. Считаем элементы внутри div.a5d5_5_7-a.a5d5_5_7-a1
             # Используем селектор по классам (пробелы заменяем на точки)
             target_items = product.locator(
@@ -79,10 +71,20 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
                 "RATE": items_count,
                 "TEXT": text_value
             }
+
+            found_item = next((item for item in RESULT if item["ID"] == review_id), None)
+
+            #  счетчик дублей
+            if found_item == None: dub_count =+1
+
             RESULT.append(item)
 
-        if find_flag:
-            return  review_count
+        # конец поймать трудно
+        # поэтому, как только встретился дубликатный ID больше 3х раз прекращаем
+
+        # if find_flag:
+        #    return(f" {review_count}")
+
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         scroll_y = random.randint(300, 700)
         # Небольшое случайное смещение по X для большей естественности
@@ -95,12 +97,13 @@ def scroll_until_visible(page, selector: str, max_scrolls: int = 30):
         pause_ms = random.randint(600, 2000)
         page.wait_for_timeout(pause_ms)
 
+    #raise TimeoutError(f"Элемент '{selector}' не появился после {max_scrolls} прокруток.")
+
     return review_count
 
     #raise TimeoutError(f"Элемент '{selector}' не появился после {max_scrolls} прокруток.")
-
 '''
-                        MAIN
+***** MAIN  ******
 '''
 with sync_playwright() as p:
 
@@ -132,8 +135,6 @@ with sync_playwright() as p:
     # Находим поле поиска
     search_input = page.get_by_placeholder("Искать на Ozon")
 
-    #print(search_input)
-
     # Клик на поле для ввода
     search_input.click()
     # ждем 1-2 сек
@@ -157,8 +158,9 @@ with sync_playwright() as p:
     time.sleep(random.uniform(3, 5))
     link.click()
 
+    find_flag = False
     # прокрутить страницу, результат показать
-    res = scroll_until_visible(page, selector=".tsBody400Small", max_scrolls=30)
+    res = scroll_until_visible(page)
 
     print(f" Найдено {res} отзывов")
     path_name = "results"
@@ -170,8 +172,8 @@ with sync_playwright() as p:
     with open(full_file_name, "w", encoding="utf-8") as file:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
 
-    # ждать 10
-    #page.wait_for_timeout(10000)
+    # ждать 1
+    page.wait_for_timeout(1000)
 
     print(f" Конец работы {page.title()}")
     context.close()
