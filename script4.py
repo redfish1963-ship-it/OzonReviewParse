@@ -81,26 +81,26 @@ def scroll_until_visible(page, max_scrolls: int = 40):
 
             if found_item != None:
                 dub_count += 1 # счетчик дубликатов
-                print(f"Дубликат{dub_count}: {found_item}")
+                #print(f"Дубликат{dub_count}: {found_item}")
             else:
                 review_count += 1
                 attempt_count += 1 # счетчик записи
-                attempt_dub_count = 0  # при записи элемента, счетчик пустых попыток очищается
-                dub_count = 0  # при записи элемента, счетчик дубликатных попыток очищается
                 print(f"ID: #{review_id} , RATE: {items_count} , TEXT: {text_value}" )
                 RESULT.append(item)
+                flag_dub_count = 0
             # product #
         # попытка пустая
         if attempt_count == 0:
             attempt_empty_count += 1 # наращиваю счетчик пустых попыток
-        if attempt_dub_count == len(RESULT):
+        if dub_count == len(RESULT):
             flag_dub_count += 1
 
-        print(f"Счетчик пустых попыток {attempt_empty_count} и дубликатных попыток {flag_dub_count} ")
+        print(f"Счетчик дубликатных попыток {flag_dub_count} ")
 
         # проверка того что интерфейс перестал прокручиваться
-        if  flag_dub_count + attempt_empty_count >= attempt_max:
+        if  flag_dub_count >= attempt_max:
             print(f"Счетчик пустых и дубликатных попыток более {attempt_max} ")
+            return review_count
 
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         scroll_y = random.randint(400, 600)
