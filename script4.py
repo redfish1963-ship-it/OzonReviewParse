@@ -23,14 +23,18 @@ sn = args.param1
 RESULT = []
 
 attempt_max = 3  # максимальное количество пустых попыток (когда найден дубликат или не найдено ничего)
-attempt_dub_count = 0  # счетчик дубликатных попыток
 attempt_empty_count = 0  # счетчик пустых попыток
+flag_dub_count = 0
 
 
-def scroll_until_visible(page, max_scrolls: int = 10):
+def scroll_until_visible(page, max_scrolls: int = 40):
     """
     Прокручивает страницу случайными шагами
     """
+
+    global attempt_max
+    global attempt_empty_count
+    global flag_dub_count
 
     review_count = 0 # счетчик отзывов
 
@@ -44,6 +48,7 @@ def scroll_until_visible(page, max_scrolls: int = 10):
         # находим элемент с данными
         products = page.locator("[data-review-uuid]").all()
         attempt_count = 0
+        dub_count = 0
 
         for index, product in enumerate(reversed(products), start=1):
 
@@ -66,10 +71,6 @@ def scroll_until_visible(page, max_scrolls: int = 10):
             # Получаем значение атрибута
             review_id = product.get_attribute("data-review-uuid")
 
-            print(
-                f"ID: #{review_id} , RATE: {items_count} , TEXT: {text_value}"
-            )
-
             item = {
                 "ID": review_id,
                 "RATE": items_count,
@@ -79,27 +80,30 @@ def scroll_until_visible(page, max_scrolls: int = 10):
             found_item = next((item for item in RESULT if item.get("ID") == review_id), None)
 
             if found_item != None:
-                attempt_dub_count += 1 # счетчик дубликатов
-                print(f"Дубликат{attempt_dub_count}: {found_item}")
+                dub_count += 1 # счетчик дубликатов
+                print(f"Дубликат{dub_count}: {found_item}")
             else:
                 review_count += 1
-                attempt_count += 1 # счетчик попытки
+                attempt_count += 1 # счетчик записи
                 attempt_dub_count = 0  # при записи элемента, счетчик пустых попыток очищается
-                attempt_empty_count = 0  # при записи элемента, счетчик дубликатных попыток очищается
+                dub_count = 0  # при записи элемента, счетчик дубликатных попыток очищается
+                print(f"ID: #{review_id} , RATE: {items_count} , TEXT: {text_value}" )
                 RESULT.append(item)
             # product #
         # попытка пустая
         if attempt_count == 0:
             attempt_empty_count += 1 # наращиваю счетчик пустых попыток
+        if attempt_dub_count == len(RESULT):
+            flag_dub_count += 1
 
-        print(f"Счетчик пустых попыток {attempt_empty_count} и дубликатных попыток {attempt_dub_count} ")
+        print(f"Счетчик пустых попыток {attempt_empty_count} и дубликатных попыток {flag_dub_count} ")
 
         # проверка того что интерфейс перестал прокручиваться
-        if  attempt_dub_count + attempt_empty_count >= attempt_max:
+        if  flag_dub_count + attempt_empty_count >= attempt_max:
             print(f"Счетчик пустых и дубликатных попыток более {attempt_max} ")
 
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
-        scroll_y = random.randint(300, 700)
+        scroll_y = random.randint(400, 600)
         # Небольшое случайное смещение по X для большей естественности
         scroll_x = random.randint(-15, 15)
 
