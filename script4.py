@@ -5,26 +5,33 @@ import random
 import time
 import json
 import os
+from enum import nonmember
+
 from playwright.sync_api import sync_playwright
 import argparse
 
-
+# ПАРАМЕТРЫ
 parser = argparse.ArgumentParser(description="Парсинг отзывов в OZON.ru")
 
 # 1. Обязательный параметр
-parser.add_argument("param1", help="Артикул (ввод обязательный)")
+parser.add_argument("sn", help="Артикул (ввод обязательный)")
+# 2. Имя файла с результатами работы
+parser.add_argument("filename", help="Имя файла с результатами работы", nargs="?", default = "result.json")
+
 args = parser.parse_args()
+# Артикул
+sn = args.sn
+print(f"Артикул: {sn}")
 
-print(f"Параметр 1: {args.param1}")
+# параметр 2 имя файла
+#if args.param2 == nonmember:
+file_name =  args.filename
+#else:
+#    file_name =  args.param2
 
-sn = args.param1
 
 # результат
 RESULT = []
-
-attempt_max = 3  # максимальное количество пустых попыток (когда найден дубликат или не найдено ничего)
-attempt_empty_count = 0  # счетчик пустых попыток
-flag_dub_count = 0
 
 
 def scroll_until_visible(page, max_scrolls: int = 40):
@@ -32,9 +39,13 @@ def scroll_until_visible(page, max_scrolls: int = 40):
     Прокручивает страницу случайными шагами
     """
 
-    global attempt_max
-    global attempt_empty_count
-    global flag_dub_count
+    attempt_max = 5  # максимальное повторных попыток когда циклически следуют дубликаты
+    attempt_empty_count = 0  # счетчик пустых попыток
+    flag_dub_count = 0
+
+    #global attempt_max
+    #global attempt_empty_count
+    #global flag_dub_count
 
     review_count = 0 # счетчик отзывов
 
@@ -99,11 +110,12 @@ def scroll_until_visible(page, max_scrolls: int = 40):
 
         # проверка того что интерфейс перестал прокручиваться
         if  flag_dub_count >= attempt_max:
-            print(f"Счетчик пустых и дубликатных попыток более {attempt_max} ")
+            print(f"Дубликатных попыток более {attempt_max} ")
             return review_count
 
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
-        scroll_y = random.randint(400, 600)
+        # если цифры не очень большие, может показаться, что строки отзывов закончились
+        scroll_y = random.randint(600, 800)
         # Небольшое случайное смещение по X для большей естественности
         scroll_x = random.randint(-15, 15)
 
@@ -145,6 +157,7 @@ with sync_playwright() as p:
 
     page = context.pages[0]
     page.goto("https://ozon.ru", wait_until="domcontentloaded")
+    print(f"{page.title()}")
 
     # Даем время пройти JS-проверку (антибот-заглушку), если она появится
     time.sleep(random.uniform(2, 5))
@@ -184,13 +197,13 @@ with sync_playwright() as p:
     if not os.path.exists('test_dir'):
         os.mkdir('test_dir')
 
-    file_name =  "results.json"
+
     full_file_name = os.path.join(path_name, file_name)
     with open(full_file_name, "w", encoding="utf-8") as file:
         json.dump(RESULT, file, ensure_ascii=False, indent=2)
 
-    # ждать 1
-    page.wait_for_timeout(1000)
+    print(f"Результаты записаны в файл {full_file_name}")
 
-    print(f" Конец работы {page.title()}")
+    print(" Конец работы")
     context.close()
+
