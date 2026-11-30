@@ -17,24 +17,19 @@ parser = argparse.ArgumentParser(description="Парсинг отзывов в O
 parser.add_argument("sn", help="Артикул (ввод обязательный)")
 # 2. Имя файла с результатами работы
 parser.add_argument("filename", help="Имя файла с результатами работы", nargs="?", default = "result.json")
+# 3. Имя файла с результатами работы
+parser.add_argument("--iter_max", help="Mакс. количество итераций прокрутки", type=int, nargs="?", default = 100)
 
 args = parser.parse_args()
 # Артикул
 sn = args.sn
-print(f"Артикул: {sn}")
 
-# параметр 2 имя файла
-#if args.param2 == nonmember:
 file_name =  args.filename
-#else:
-#    file_name =  args.param2
-
 
 # результат
 RESULT = []
 
-
-def scroll_until_visible(page, max_scrolls: int = 40):
+def scroll_until_visible(page, max_scrolls: int = 100):
     """
     Прокручивает страницу случайными шагами
     """
@@ -42,16 +37,11 @@ def scroll_until_visible(page, max_scrolls: int = 40):
     attempt_max = 5  # максимальное повторных попыток когда циклически следуют дубликаты
     attempt_empty_count = 0  # счетчик пустых попыток
     flag_dub_count = 0
-
-    #global attempt_max
-    #global attempt_empty_count
-    #global flag_dub_count
-
     review_count = 0 # счетчик отзывов
 
     # крутилка цикла просмотра страницы
     for attempt in range(1, max_scrolls + 1):
-        print("")
+
         print( f" attempt={attempt}")
         # СМОТРЮ ВСЕ отзывы
         # немного подождем
@@ -115,17 +105,17 @@ def scroll_until_visible(page, max_scrolls: int = 40):
 
         # Генерируем случайное расстояние прокрутки по оси Y (в пикселях)
         # если цифры не очень большие, может показаться, что строки отзывов закончились
-        scroll_y = random.randint(600, 800)
+        scroll_y = random.randint(800, 1000)
         # Небольшое случайное смещение по X для большей естественности
-        scroll_x = random.randint(-15, 15)
+        scroll_x = random.randint(-11, 11)
 
-        # Крутим колесо мыши
+        # Крутим колесо мыши на количество пикселей
         page.mouse.wheel(scroll_x, scroll_y)
 
         # Делаем случайную паузу (в миллисекундах), имитируя чтение/просмотр
-        pause_ms = random.randint(600, 2000)
+        pause_ms = random.randint(800, 2000)
         page.wait_for_timeout(pause_ms)
-
+        ### iter ###
     #raise TimeoutError(f"Элемент '{selector}' не появился после {max_scrolls} прокруток.")
 
     return review_count
@@ -157,7 +147,6 @@ with sync_playwright() as p:
 
     page = context.pages[0]
     page.goto("https://ozon.ru", wait_until="domcontentloaded")
-    print(f"{page.title()}")
 
     # Даем время пройти JS-проверку (антибот-заглушку), если она появится
     time.sleep(random.uniform(2, 5))
@@ -178,19 +167,23 @@ with sync_playwright() as p:
 
     # подождем немного чтобы "рассмотреть" картинку
     time.sleep(random.uniform(2, 5))
-
+    print("")
+    print(f"Артикул: {sn}")
+    print(f"Имя файла: {file_name}")
+    print(f"Mакс. количество итераций прокрутки: {args.iter_max}")
+    print(f"Товар: {page.title()}")
     # запуск просмотра отзывов
     # Ищем элемент с атрибутом data-widget и его первый дочерний тег <a>
     link = page.locator('[data-widget="webSingleProductScore"] > a').first
     # Ждем появления элемента
     link.wait_for(state="visible")
-    #print("link=", link)
+
     time.sleep(random.uniform(3, 5))
     link.click()
 
     find_flag = False
     # прокрутить страницу, результат показать
-    res = scroll_until_visible(page)
+    res = scroll_until_visible(page, args.iter_max)
 
     print(f" Найдено {res} отзывов")
     path_name = "results"
